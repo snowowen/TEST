@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>報修統計系統｜Broadcast Fault Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-0: #020617;
+      --bg-1: #07111f;
+      --panel: rgba(15, 23, 42, .72);
+      --panel-strong: rgba(2, 6, 23, .92);
+      --line: rgba(125, 211, 252, .24);
+      --muted: #94a3b8;
+      --text: #f8fafc;
+      --cyan: #22d3ee;
+      --pink: #fb7185;
+      --purple: #c084fc;
+      --green: #34d399;
+      --orange: #fb923c;
+      --yellow: #facc15;
+      --danger: #f43f5e;
+      --shadow-cyan: 0 0 28px rgba(34, 211, 238, .18);
+      --shadow-pink: 0 0 28px rgba(251, 113, 133, .14);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 15% 6%, rgba(34, 211, 238, .18), transparent 32%),
+        radial-gradient(circle at 86% 12%, rgba(251, 113, 133, .16), transparent 30%),
+        radial-gradient(circle at 55% 90%, rgba(192, 132, 252, .12), transparent 36%),
+        linear-gradient(135deg, #020617 0%, #07111f 48%, #020617 100%);
+      color: var(--text);
+      font-family: var(--font);
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; }
+
+    .dashboard {
+      width: min(1600px, 100%);
+      min-height: calc(100vh - 48px);
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(90deg, rgba(2, 6, 23, .95), rgba(15, 23, 42, .78)),
+        repeating-linear-gradient(90deg, rgba(34, 211, 238, .07) 0 1px, transparent 1px 72px);
+      box-shadow: var(--shadow-cyan);
+      padding: 22px;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      inset: 0;
+      background:
+        linear-gradient(115deg, transparent 0 34%, rgba(255, 255, 255, .14) 42%, rgba(34, 211, 238, .16) 48%, rgba(255,255,255,.08) 54%, transparent 62% 100%),
+        linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0) 35%);
+      mix-blend-mode: screen;
+    }
+
+    .hero::after {
+      width: 360px;
+      height: 360px;
+      right: -120px;
+      top: -150px;
+      background: radial-gradient(circle, rgba(34, 211, 238, .24), transparent 68%);
+      filter: blur(2px);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) auto;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .brand-text {
+      display: grid;
+      gap: 7px;
+    }
+
+    .logo-wrap {
+      position: relative;
+      width: 204px;
+      min-height: 62px;
+      display: grid;
+      place-items: center start;
+      padding: 10px 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, .58);
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.92));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -12px 24px rgba(2, 6, 23, .06), 0 10px 30px rgba(0,0,0,.22);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .logo-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(140deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.25) 28%, rgba(255,255,255,0) 55%);
+      mix-blend-mode: screen;
+    }
+
+    .logo-wrap img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 174px;
+      max-height: 34px;
+      object-fit: contain;
+      object-position: left center;
+    }
+
+    .logo-fallback {
+      display: none;
+      font-weight: 900;
+      letter-spacing: .18em;
+      color: var(--cyan);
+      text-shadow: 0 0 18px rgba(34, 211, 238, .45);
+    }
+
+    .kicker {
+      margin: 0 0 6px;
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 52px);
+      line-height: 1;
+      letter-spacing: -.045em;
+    }
+
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 16px;
+      min-height: 42px;
+      font-weight: 800;
+      letter-spacing: .02em;
+      background: rgba(15, 23, 42, .82);
+      border: 1px solid rgba(148, 163, 184, .24);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .22);
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .16s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); border-color: rgba(34, 211, 238, .5); box-shadow: var(--shadow-cyan); }
+    .btn:active { transform: translateY(0); }
+    .btn.primary { background: linear-gradient(90deg, #fb7185, #22d3ee); color: #020617; border-color: transparent; }
+    .btn.green { background: linear-gradient(90deg, #34d399, #22c55e); color: #02120b; border-color: transparent; }
+    .btn.ghost { background: rgba(2, 6, 23, .48); }
+    .btn.danger { color: #fecdd3; border-color: rgba(244, 63, 94, .36); }
+    .btn.small { padding: 8px 11px; min-height: 34px; font-size: 12px; }
+
+    .clock {
+      position: relative;
+      min-width: 300px;
+      border: 1px solid rgba(34, 211, 238, .34);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(2, 6, 23, .78), rgba(15, 23, 42, .74));
+      padding: 14px 16px;
+      backdrop-filter: blur(18px) saturate(120%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 24px rgba(34, 211, 238, .08);
+      text-align: right;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .clock-label {
+      color: var(--cyan);
+      font-size: 10px;
+      letter-spacing: .24em;
+      font-weight: 900;
+    }
+
+    .time {
+      margin-top: 4px;
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(145px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: var(--radius-lg);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03)),
+        rgba(15, 23, 42, .62);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .22), var(--shadow-cyan), inset 0 1px 0 rgba(255,255,255,.12);
+      padding: 16px;
+      min-height: 118px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      transform: translateZ(0);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: auto 12px 10px auto;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: .12;
+      filter: blur(10px);
+    }
+
+
+    .card::before,
+    .panel::before,
+    .clock::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.06) 18%, rgba(255,255,255,0) 42%);
+      mix-blend-mode: screen;
+      z-index: 0;
+    }
+
+    .card > *,
+    .panel > *,
+    .clock > * {
+      position: relative;
+      z-index: 1;
+    }
+    .hero::after,
+    .panel::after,
+    .card::after,
+    .clock::after {
+      will-change: transform;
+    }
+
+    .panel::after,
+    .clock::after {
+      content: "";
+      position: absolute;
+      top: -42%;
+      left: -18%;
+      width: 62%;
+      height: 190%;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.08) 44%, rgba(255,255,255,.24) 50%, rgba(255,255,255,.08) 56%, rgba(255,255,255,0) 100%);
+      transform: rotate(18deg);
+      opacity: .52;
+      mix-blend-mode: screen;
+    }
+
+    .clock-grid {
+      display: grid;
+      grid-template-columns: 1fr minmax(122px, 146px);
+      gap: 14px;
+      align-items: end;
+    }
+
+    .clock-left {
+      min-width: 0;
+      text-align: left;
+    }
+
+    .duty-panel {
+      display: grid;
+      gap: 6px;
+      justify-items: stretch;
+      text-align: right;
+    }
+
+    .duty-panel .clock-label {
+      text-align: right;
+    }
+
+    .duty-select.duty-inline {
+      margin-top: 0;
+      padding: 10px 12px;
+      min-width: 0;
+      border-color: rgba(250, 204, 21, .4);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+
+    .mini-chart-wrap {
+      margin-top: 8px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .mini-chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .chart-summary {
+      font-weight: 900;
+      color: #fde68a;
+    }
+
+    .chart-range {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .mini-chart {
+      width: 100%;
+      height: 84px;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-labels {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .02em;
+      text-align: center;
+    }
+
+    .chart-labels span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(34, 211, 238, .56);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, .26), 0 0 26px rgba(34, 211, 238, .22);
+    }
+
+    .card.is-active {
+      border-color: rgba(250, 204, 21, .72);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .28), 0 0 34px rgba(250, 204, 21, .24);
+    }
+
+    .card-bounce {
+      animation: statCardBounce .54s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .card-pop .value,
+    .card-pop .duty-select {
+      animation: statValuePop .4s ease;
+    }
+
+    @keyframes statCardBounce {
+      0% { transform: scale(1); }
+      22% { transform: scale(1.04) translateY(-7px); }
+      52% { transform: scale(.985) translateY(2px); }
+      74% { transform: scale(1.015) translateY(-2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    @keyframes statValuePop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .card .label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .16em;
+    }
+
+    .card .value {
+      margin-top: 10px;
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 950;
+      letter-spacing: -.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card .note {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .tone-cyan { color: var(--cyan); }
+    .tone-pink { color: var(--pink); }
+    .tone-green { color: var(--green); }
+    .tone-orange { color: var(--orange); }
+    .tone-purple { color: var(--purple); }
+    .tone-yellow { color: var(--yellow); }
+
+    .duty-select {
+      width: 100%;
+      margin-top: 12px;
+      appearance: none;
+      border: 1px solid rgba(250, 204, 21, .28);
+      border-radius: 14px;
+      background: rgba(2, 6, 23, .66);
+      padding: 11px 12px;
+      font-weight: 900;
+      outline: none;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      position: relative;
+      border: 1px solid rgba(125, 211, 252, .28);
+      border-radius: var(--radius-xl);
+      background: linear-gradient(180deg, rgba(15,23,42,.84), rgba(7,17,31,.72));
+      box-shadow: var(--shadow-cyan), inset 0 1px 0 rgba(255,255,255,.1), inset 0 -20px 40px rgba(255,255,255,.02);
+      overflow: hidden;
+      backdrop-filter: blur(18px) saturate(126%);
+      isolation: isolate;
+    }
+
+    .panel-head {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+      background: rgba(2, 6, 23, .48);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: .04em;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 160px 160px;
+      gap: 10px;
+      width: min(720px, 100%);
+    }
+
+    .field,
+    .modal input,
+    .modal select,
+    .modal textarea {
+      width: 100%;
+      border: 1px solid rgba(125, 211, 252, .22);
+      border-radius: 14px;
+      background: rgba(2, 6, 23, .66);
+      padding: 11px 12px;
+      outline: none;
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .field:focus,
+    .modal input:focus,
+    .modal select:focus,
+    .modal textarea:focus {
+      border-color: rgba(34, 211, 238, .68);
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, .1);
+      background: rgba(2, 6, 23, .86);
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: min(58vh, 720px);
+    }
+
+    table {
+      width: 100%;
+      min-width: 1080px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 15px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, .075);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      color: var(--cyan);
+      background: rgba(2, 6, 23, .94);
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    tbody tr { transition: background .16s ease; }
+    tbody tr:hover { background: rgba(34, 211, 238, .07); }
+
+    .mono { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .cell-strong { font-weight: 850; }
+    .nowrap { white-space: nowrap; }
+    .processing { max-width: 310px; color: #e2e8f0; font-size: 13px; line-height: 1.55; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .status-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    .status-pending { color: var(--orange); background: rgba(251, 146, 60, .12); }
+    .status-working { color: var(--cyan); background: rgba(34, 211, 238, .12); }
+    .status-done { color: var(--green); background: rgba(52, 211, 153, .12); }
+
+    .thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid rgba(34, 211, 238, .42);
+      box-shadow: 0 0 16px rgba(34, 211, 238, .16);
+      cursor: zoom-in;
+      display: block;
+    }
+
+    .no-image {
+      color: rgba(148, 163, 184, .6);
+      font-size: 12px;
+      letter-spacing: .16em;
+    }
+
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .side-stack { display: grid; gap: 16px; }
+
+    .status-bars { display: grid; gap: 12px; padding: 16px; }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 42px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .bar-shell {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(148, 163, 184, .18);
+    }
+
+    .bar-fill {
+      height: 100%;
+      min-width: 2px;
+      border-radius: inherit;
+      background: linear-gradient(90deg, currentColor, rgba(255,255,255,.76));
+      box-shadow: 0 0 14px currentColor;
+    }
+
+    .activity {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .activity-item {
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px;
+      background: rgba(2, 6, 23, .36);
+      padding: 12px;
+    }
+
+    .activity-item .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .activity-item .main {
+      margin-top: 5px;
+      font-weight: 850;
+      line-height: 1.35;
+    }
+
+    .empty {
+      padding: 46px 18px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .modal-backdrop,
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(0, 0, 0, .82);
+      backdrop-filter: blur(10px);
+    }
+
+    .modal-backdrop.is-open,
+    .lightbox.is-open { display: flex; }
+
+    .modal {
+      width: min(560px, 100%);
+      max-height: min(88vh, 860px);
+      overflow: auto;
+      border: 1px solid rgba(34, 211, 238, .34);
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, .98), rgba(2, 6, 23, .96));
+      box-shadow: 0 0 48px rgba(34, 211, 238, .2), 0 0 80px rgba(251, 113, 133, .1);
+      padding: 22px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      color: var(--cyan);
+      letter-spacing: .05em;
+      font-size: 22px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .08em;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .form-hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .lightbox img {
+      max-width: min(94vw, 1200px);
+      max-height: 88vh;
+      border-radius: 22px;
+      border: 1px solid rgba(34, 211, 238, .42);
+      box-shadow: 0 0 52px rgba(34, 211, 238, .24);
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 70;
+      transform: translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      border: 1px solid rgba(34, 211, 238, .3);
+      border-radius: 16px;
+      background: rgba(2, 6, 23, .9);
+      box-shadow: var(--shadow-cyan);
+      padding: 12px 14px;
+      color: #e0f2fe;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1280px) {
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .workspace { grid-template-columns: 1fr; }
+      .side-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 14px; }
+      .dashboard { min-height: calc(100vh - 28px); }
+      .hero-inner { grid-template-columns: 1fr; }
+      .brand { align-items: flex-start; }
+      .actions { justify-content: stretch; }
+      .actions .btn { flex: 1 1 auto; }
+      .clock { width: 100%; min-width: auto; text-align: left; }
+      .clock-grid { grid-template-columns: 1fr; }
+      .duty-panel, .duty-panel .clock-label { text-align: left; }
+      .stats { grid-template-columns: 1fr; }
+      .side-stack { grid-template-columns: 1fr; }
+      .panel-head { align-items: stretch; flex-direction: column; }
+      .filters { grid-template-columns: 1fr; }
+      .form-row-2 { grid-template-columns: 1fr; }
+      .modal-actions { flex-direction: column-reverse; }
+      .modal-actions .btn { width: 100%; }
+    }
+
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body {
+        padding: 0;
+        background: #fff;
+        color: #111827;
+      }
+      .dashboard { width: 100%; min-height: auto; gap: 10px; }
+      .hero, .panel, .card { box-shadow: none; background: #fff; border-color: #cbd5e1; color: #111827; }
+      .hero::before, .hero::after, .actions, .filters, .side-stack, .row-actions, .modal-backdrop, .lightbox, .toast { display: none !important; }
+      .hero-inner { grid-template-columns: 1fr auto; }
+      .workspace { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(6, 1fr); gap: 8px; }
+      .card { min-height: 72px; padding: 10px; }
+      .card .label, .card .note, .subtitle, .date, .muted { color: #475569; }
+      .card .value { font-size: 22px; }
+      .clock { border-color: #cbd5e1; color: #111827; background: #fff; min-width: 220px; }
+      .panel-head { background: #fff; }
+      .table-wrap { max-height: none; overflow: visible; }
+      table { min-width: 0; font-size: 11px; }
+      th { position: static; background: #f1f5f9; color: #0f172a; }
+      th, td { padding: 7px; border-color: #cbd5e1; }
+      .status-pill { background: transparent; color: #111827; }
+      .thumb { width: 34px; height: 34px; box-shadow: none; }
+      .logo-wrap { border-color: #cbd5e1; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard" id="dashboard">
+    <section class="hero" aria-label="系統標頭">
+      <div class="hero-inner">
+        <div class="brand">
+          <div class="logo-wrap">
+            <img src="data:image/png;base64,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" alt="EBC 東森電視" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <div class="logo-fallback">EBC</div>
+          </div>
+          <div class="brand-text">
+            <p class="kicker">Broadcast Monitoring System</p>
+            <h1>報修統計系統</h1>
+          </div>
+        </div>
+
+        <div>
+          <div class="actions" aria-label="主要操作">
+            <button class="btn green" type="button" onclick="window.print()">下載報表</button>
+            <button class="btn ghost" type="button" onclick="exportCSV()">匯出 CSV</button>
+            <button class="btn primary" type="button" onclick="openModal()">＋ 新增故障</button>
+          </div>
+          <div class="clock" aria-live="polite">
+            <div class="clock-grid">
+              <div class="clock-left">
+                <div class="clock-label">SYSTEM TIME</div>
+                <div class="time" id="time">--:--:--</div>
+                <div class="date" id="date">----</div>
+              </div>
+              <div class="duty-panel">
+                <div class="clock-label">DUTY</div>
+                <select class="duty-select duty-inline" id="dutySelectTop" aria-label="值班人員" onchange="updateDuty(this.value)">
+                  <option value="吳XX">吳XX</option>
+                  <option value="陳CC">陳CC</option>
+                  <option value="張AA">張AA</option>
+                  <option value="李BB">李BB</option>
+                  <option value="王DD">王DD</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" id="stats" aria-label="統計卡片"></section>
+
+    <section class="workspace">
+      <section class="panel" aria-label="故障列表">
+        <div class="panel-head">
+          <h2 class="panel-title">FAULT LOG</h2>
+          <div class="filters">
+            <input class="field" id="keywordFilter" type="search" placeholder="搜尋區域、設備、故障內容、處理方式" oninput="renderAll()" />
+            <select class="field" id="statusFilter" onchange="renderAll()">
+              <option value="全部">全部狀態</option>
+              <option value="待派工">待派工</option>
+              <option value="處理中">處理中</option>
+              <option value="已完成">已完成</option>
+            </select>
+            <select class="field" id="locationFilter" onchange="renderAll()">
+              <option value="全部">全部區域</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="faultTable">
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>區域</th>
+                <th>設備</th>
+                <th>故障內容</th>
+                <th>處理方式</th>
+                <th>狀態</th>
+                <th>圖片</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="empty" id="emptyState" hidden>目前沒有符合條件的故障紀錄。</div>
+        </div>
+      </section>
+
+      <aside class="side-stack" aria-label="側邊資訊">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">STATUS RATIO</h2>
+          </div>
+          <div class="status-bars" id="statusBars"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">RECENT ACTIVITY</h2>
+          </div>
+          <div class="activity" id="activity"></div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="backdropClose(event)">
+    <form class="modal" id="faultForm" onsubmit="saveFault(event)">
+      <div class="modal-head">
+        <h2 id="modalTitle">NEW FAULT</h2>
+        <button class="btn ghost small" type="button" onclick="closeModal()">關閉</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-row-2">
+          <label>區域
+            <input required id="inputLocation" placeholder="例：主控機房" autocomplete="off" />
+          </label>
+          <label>設備
+            <input required id="inputDevice" placeholder="例：播出伺服器 A" autocomplete="off" />
+          </label>
+        </div>
+        <label>故障內容
+          <input required id="inputIssue" placeholder="例：訊號中斷、影像閃爍" autocomplete="off" />
+        </label>
+        <label>處理方式
+          <textarea id="inputProcessing" placeholder="記錄處理步驟、替代方案、備援切換、待補項目"></textarea>
+        </label>
+        <div class="form-row-2">
+          <label>狀態
+            <select id="inputStatus">
+              <option>待派工</option>
+              <option>處理中</option>
+              <option>已完成</option>
+            </select>
+          </label>
+          <label>修復時間（分鐘）
+            <input id="inputRepairMinutes" type="number" min="0" step="1" placeholder="已完成可填" />
+          </label>
+        </div>
+        <label>圖片
+          <input id="inputImage" type="file" accept="image/*" />
+        </label>
+        <p class="form-hint" id="imageHint">圖片會暫存在瀏覽器 localStorage；大型圖片可能超過瀏覽器儲存限制。</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" onclick="closeModal()">取消</button>
+        <button class="btn primary" type="submit">SAVE</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()" role="button" tabindex="0" aria-label="關閉圖片預覽">
+    <img src="" alt="故障圖片預覽" />
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'broadcast-fault-dashboard-v2';
+    const DUTY_KEY = 'broadcast-fault-dashboard-duty';
+    const MAX_PROCESSING_PREVIEW = 42;
+
+    const defaultFaults = [
+      {
+        id: cryptoId(),
+        time: '2026/05/20 09:32:00',
+        location: '主控機房',
+        device: '播出伺服器 A',
+        issue: '訊號中斷',
+        processing: '已重啟伺服器並切換備援路由；觀察 SDI 輸出與回傳監看訊號，待夜間維護時段進一步檢查主路由器。',
+        status: '處理中',
+        repairMinutes: null,
+        image: null,
+        expanded: false
+      },
+      {
+        id: cryptoId(),
+        time: '2026/05/20 10:15:00',
+        location: '新聞攝影棚',
+        device: '攝影機 CCU-03',
+        issue: '影像閃爍',
+        processing: '更換 SDI 線材並重新校正 CCU 參數；確認攝影機輸出穩定，棚內監看牆無異常閃爍。',
+        status: '已完成',
+        repairMinutes: 42,
+        image: null,
+        expanded: false
+      },
+      {
+        id: cryptoId(),
+        time: '2026/05/21 14:08:00',
+        location: '剪輯區',
+        device: 'NAS-02',
+        issue: '素材讀取延遲',
+        processing: '已通知工程人員檢查交換器 Port 24；暫時改走備援網段，避免新聞帶上傳延誤。',
+        status: '待派工',
+        repairMinutes: null,
+        image: null,
+        expanded: false
+      }
+    ];
+
+    let faults = loadFaults();
+    let editingIndex = null;
+    let dutyPerson = localStorage.getItem(DUTY_KEY) || '吳XX';
+    const dutyList = ['吳XX', '陳CC', '張AA', '李BB', '王DD'];
+
+    const els = {
+      time: document.getElementById('time'),
+      date: document.getElementById('date'),
+      dutySelectTop: document.getElementById('dutySelectTop'),
+      stats: document.getElementById('stats'),
+      tableBody: document.querySelector('#faultTable tbody'),
+      emptyState: document.getElementById('emptyState'),
+      keywordFilter: document.getElementById('keywordFilter'),
+      statusFilter: document.getElementById('statusFilter'),
+      locationFilter: document.getElementById('locationFilter'),
+      statusBars: document.getElementById('statusBars'),
+      activity: document.getElementById('activity'),
+      modal: document.getElementById('modal'),
+      modalTitle: document.getElementById('modalTitle'),
+      form: document.getElementById('faultForm'),
+      toast: document.getElementById('toast')
+    };
+
+    function cryptoId() {
+      if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+      return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+    }
+
+    function loadFaults() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return [...defaultFaults];
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [...defaultFaults];
+      } catch (error) {
+        console.warn('localStorage parse failed:', error);
+        return [...defaultFaults];
+      }
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(faults));
+        localStorage.setItem(DUTY_KEY, dutyPerson);
+      } catch (error) {
+        console.warn('localStorage save failed:', error);
+        showToast('資料未能寫入瀏覽器儲存空間，可能是圖片過大。');
+      }
+    }
+
+    function pad(num) { return String(num).padStart(2, '0'); }
+
+    function formatNow() {
+      const now = new Date();
+      return `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function updateTime() {
+      const now = new Date();
+      const week = ['日','一','二','三','四','五','六'][now.getDay()];
+      els.time.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      els.date.textContent = `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} 星期${week}`;
+      if (els.dutySelectTop) els.dutySelectTop.value = dutyPerson;
+    }
+
+    function isToday(timeString) {
+      const now = new Date();
+      const today = `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())}`;
+      return String(timeString || '').startsWith(today);
+    }
+
+    function getFilteredFaults() {
+      const keyword = els.keywordFilter.value.trim().toLowerCase();
+      const status = els.statusFilter.value;
+      const location = els.locationFilter.value;
+
+      return faults.filter((fault) => {
+        const text = `${fault.time} ${fault.location} ${fault.device} ${fault.issue} ${fault.processing} ${fault.status}`.toLowerCase();
+        const keywordMatch = !keyword || text.includes(keyword);
+        const statusMatch = status === '全部' || fault.status === status;
+        const locationMatch = location === '全部' || fault.location === location;
+        return keywordMatch && statusMatch && locationMatch;
+      });
+    }
+
+    function renderLocationFilter() {
+      const current = els.locationFilter.value || '全部';
+      const locations = [...new Set(faults.map(f => f.location).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'zh-Hant'));
+      els.locationFilter.innerHTML = '<option value="全部">全部區域</option>' + locations.map(location => `<option value="${escapeAttr(location)}">${escapeHtml(location)}</option>`).join('');
+      els.locationFilter.value = locations.includes(current) ? current : '全部';
+    }
+
+    function renderStats() {
+      const total = faults.length;
+      const pending = faults.filter(f => f.status === '待派工').length;
+      const working = faults.filter(f => f.status === '處理中').length;
+      const done = faults.filter(f => f.status === '已完成').length;
+      const today = faults.filter(f => isToday(f.time)).length;
+      const repairValues = faults
+        .filter(f => f.status === '已完成' && Number.isFinite(Number(f.repairMinutes)))
+        .map(f => Number(f.repairMinutes));
+      const avgRepair = repairValues.length ? `${Math.round(repairValues.reduce((sum, n) => sum + n, 0) / repairValues.length)} 分` : '—';
+      const weekly = getWeeklyFaultSeries();
+
+      const cards = [
+        { label: '故障總數', value: `${total}`, note: `今日新增 ${today}`, tone: 'tone-pink' },
+        { label: '待派工', value: `${pending}`, note: '等待指派', tone: 'tone-orange' },
+        { label: '處理中', value: `${working}`, note: '現場排查', tone: 'tone-cyan' },
+        { label: '已完成', value: `${done}`, note: total ? `${Math.round(done / total * 100)}% 結案率` : '0% 結案率', tone: 'tone-green' },
+        { label: '平均修復', value: avgRepair, note: '以已完成且有填分鐘計', tone: 'tone-purple' },
+        { label: '每周故障數', chart: true, note: '每日故障件數', tone: 'tone-yellow', weekly }
+      ];
+
+      els.stats.innerHTML = cards.map(card => {
+        if (card.chart) {
+          return `
+            <article class="card ${card.tone}" tabindex="0" role="button" aria-label="${escapeAttr(card.label)}" onclick="activateStatCard(this)" onkeydown="handleStatCardKey(event, this)">
+              <div class="label">${card.label}</div>
+              <div class="mini-chart-wrap">
+                <div class="mini-chart-head">
+                  <span class="chart-summary">本週 ${card.weekly.total} 件</span>
+                  <span class="chart-range">${escapeHtml(card.weekly.rangeText)}</span>
+                </div>
+                ${card.weekly.svg}
+                <div class="chart-labels">${card.weekly.labels.map(label => `<span>${escapeHtml(label)}</span>`).join('')}</div>
+              </div>
+              <div class="note">${escapeHtml(card.note)}</div>
+            </article>
+          `;
+        }
+        return `
+          <article class="card ${card.tone}" tabindex="0" role="button" aria-label="${escapeAttr(card.label)}" onclick="activateStatCard(this)" onkeydown="handleStatCardKey(event, this)">
+            <div class="label">${card.label}</div>
+            <div class="value">${escapeHtml(card.value)}</div>
+            <div class="note">${escapeHtml(card.note)}</div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function getWeeklyFaultSeries() {
+      const days = [];
+      const countsByKey = new Map();
+      faults.forEach(fault => {
+        const key = String(fault.time || '').slice(0, 10);
+        if (key.length === 10) countsByKey.set(key, (countsByKey.get(key) || 0) + 1);
+      });
+
+      const end = new Date();
+      end.setHours(0, 0, 0, 0);
+      for (let offset = 6; offset >= 0; offset--) {
+        const date = new Date(end);
+        date.setDate(end.getDate() - offset);
+        const key = `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
+        days.push({
+          key,
+          label: `${pad(date.getMonth() + 1)}/${pad(date.getDate())}`,
+          short: `${date.getMonth() + 1}/${date.getDate()}`,
+          count: countsByKey.get(key) || 0
+        });
+      }
+
+      return {
+        labels: days.map(day => day.short),
+        total: days.reduce((sum, day) => sum + day.count, 0),
+        rangeText: `${days[0].label} - ${days[days.length - 1].label}`,
+        svg: buildWeeklyChartSvg(days)
+      };
+    }
+
+    function buildWeeklyChartSvg(days) {
+      const width = 240;
+      const height = 84;
+      const left = 12;
+      const right = 12;
+      const top = 10;
+      const bottom = 18;
+      const innerW = width - left - right;
+      const innerH = height - top - bottom;
+      const max = Math.max(...days.map(day => day.count), 1);
+      const stepX = days.length > 1 ? innerW / (days.length - 1) : innerW;
+      const points = days.map((day, index) => {
+        const x = left + stepX * index;
+        const y = top + innerH - (day.count / max) * innerH;
+        return { x, y, count: day.count };
+      });
+      const polyline = points.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+      const area = `${left},${height - bottom} ${polyline} ${left + innerW},${height - bottom}`;
+      const y1 = top + innerH;
+      const y2 = top + innerH / 2;
+      const y3 = top;
+      return `
+        <svg class="mini-chart" viewBox="0 0 ${width} ${height}" aria-hidden="true">
+          <defs>
+            <linearGradient id="weeklyAreaGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(250,204,21,.55)"/>
+              <stop offset="100%" stop-color="rgba(250,204,21,0)"/>
+            </linearGradient>
+          </defs>
+          <line x1="${left}" y1="${y1}" x2="${width-right}" y2="${y1}" stroke="rgba(255,255,255,.18)" stroke-width="1" />
+          <line x1="${left}" y1="${y2}" x2="${width-right}" y2="${y2}" stroke="rgba(255,255,255,.1)" stroke-width="1" stroke-dasharray="3 4" />
+          <line x1="${left}" y1="${y3}" x2="${width-right}" y2="${y3}" stroke="rgba(255,255,255,.08)" stroke-width="1" stroke-dasharray="3 4" />
+          <polygon points="${area}" fill="url(#weeklyAreaGradient)" />
+          <polyline points="${polyline}" fill="none" stroke="rgba(250,204,21,.95)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          ${points.map(point => `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="3.6" fill="#facc15" stroke="rgba(255,255,255,.9)" stroke-width="1.2" />`).join('')}
+          ${points.map(point => `<text x="${point.x.toFixed(1)}" y="${(point.y - 7).toFixed(1)}" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.88)">${point.count}</text>`).join('')}
+        </svg>
+      `;
+    }
+
+    function renderTable() {
+      const list = getFilteredFaults();
+      els.emptyState.hidden = list.length > 0;
+
+      els.tableBody.innerHTML = list.map((fault) => {
+        const idx = faults.findIndex(item => item.id === fault.id);
+        const processing = fault.processing || '待補充';
+        const needsToggle = processing.length > MAX_PROCESSING_PREVIEW;
+        const displayProcessing = fault.expanded || !needsToggle ? processing : `${processing.slice(0, MAX_PROCESSING_PREVIEW)}...`;
+        return `
+          <tr>
+            <td class="mono nowrap tone-pink">${escapeHtml(fault.time)}</td>
+            <td class="tone-cyan cell-strong">${escapeHtml(fault.location || '未填')}</td>
+            <td class="tone-purple cell-strong">${escapeHtml(fault.device || '未填')}</td>
+            <td>${escapeHtml(fault.issue || '未填')}</td>
+            <td class="processing">
+              <div>${escapeHtml(displayProcessing)}</div>
+              ${needsToggle ? `<button class="btn ghost small" type="button" onclick="toggleProc(${idx})">${fault.expanded ? '收合' : '展開'}</button>` : ''}
+            </td>
+            <td>${renderStatus(fault.status)}</td>
+            <td>${fault.image ? `<img class="thumb" src="${fault.image}" alt="${escapeAttr(fault.issue || '故障圖片')}" onclick="showLightbox('${fault.id}')" />` : '<span class="no-image">NULL</span>'}</td>
+            <td>
+              <div class="row-actions">
+                <button class="btn ghost small" type="button" onclick="editFault(${idx})">編輯</button>
+                <button class="btn danger small" type="button" onclick="deleteFault(${idx})">刪除</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStatus(status) {
+      const classMap = {
+        '待派工': 'status-pending',
+        '處理中': 'status-working',
+        '已完成': 'status-done'
+      };
+      return `<span class="status-pill ${classMap[status] || 'status-working'}">${escapeHtml(status || '處理中')}</span>`;
+    }
+
+    function renderStatusBars() {
+      const total = Math.max(faults.length, 1);
+      const rows = [
+        { status: '待派工', tone: 'tone-orange' },
+        { status: '處理中', tone: 'tone-cyan' },
+        { status: '已完成', tone: 'tone-green' }
+      ];
+      els.statusBars.innerHTML = rows.map(row => {
+        const count = faults.filter(f => f.status === row.status).length;
+        const pct = Math.round(count / total * 100);
+        return `
+          <div class="bar-row ${row.tone}">
+            <div>${row.status}</div>
+            <div class="bar-shell"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <div class="mono">${pct}%</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderActivity() {
+      const recent = [...faults].slice(0, 4);
+      els.activity.innerHTML = recent.length ? recent.map(fault => `
+        <article class="activity-item">
+          <div class="top"><span>${escapeHtml(fault.location || '未填區域')}</span><span class="mono">${escapeHtml(fault.time || '')}</span></div>
+          <div class="main">${escapeHtml(fault.device || '未填設備')}｜${escapeHtml(fault.issue || '未填故障內容')}</div>
+          <div style="margin-top:8px">${renderStatus(fault.status)}</div>
+        </article>
+      `).join('') : '<div class="empty">尚無活動紀錄。</div>';
+    }
+
+    function renderAll() {
+      renderLocationFilter();
+      renderStats();
+      renderTable();
+      renderStatusBars();
+      renderActivity();
+    }
+
+    function updateDuty(value) {
+      dutyPerson = value;
+      if (els.dutySelectTop) els.dutySelectTop.value = value;
+      persist();
+      renderStats();
+      showToast(`值班人員已更新：${value}`);
+    }
+
+    function toggleProc(index) {
+      if (!faults[index]) return;
+      faults[index].expanded = !faults[index].expanded;
+      persist();
+      renderTable();
+    }
+
+    function openModal(index = null) {
+      editingIndex = index;
+      els.form.reset();
+      document.getElementById('imageHint').textContent = '圖片會暫存在瀏覽器 localStorage；大型圖片可能超過瀏覽器儲存限制。';
+
+      if (index === null) {
+        els.modalTitle.textContent = 'NEW FAULT';
+        document.getElementById('inputStatus').value = '待派工';
+      } else {
+        const fault = faults[index];
+        if (!fault) return;
+        els.modalTitle.textContent = 'EDIT FAULT';
+        document.getElementById('inputLocation').value = fault.location || '';
+        document.getElementById('inputDevice').value = fault.device || '';
+        document.getElementById('inputIssue').value = fault.issue || '';
+        document.getElementById('inputProcessing').value = fault.processing || '';
+        document.getElementById('inputStatus').value = fault.status || '處理中';
+        document.getElementById('inputRepairMinutes').value = fault.repairMinutes ?? '';
+        document.getElementById('imageHint').textContent = fault.image ? '目前已有圖片；若重新上傳，會覆蓋原圖片。' : '目前沒有圖片，可上傳一張現場照片。';
+      }
+
+      els.modal.classList.add('is-open');
+      setTimeout(() => document.getElementById('inputLocation').focus(), 0);
+    }
+
+    function closeModal() {
+      els.modal.classList.remove('is-open');
+      editingIndex = null;
+    }
+
+    function backdropClose(event) {
+      if (event.target === els.modal) closeModal();
+    }
+
+    function editFault(index) {
+      openModal(index);
+    }
+
+    function saveFault(event) {
+      event.preventDefault();
+
+      const base = {
+        location: document.getElementById('inputLocation').value.trim(),
+        device: document.getElementById('inputDevice').value.trim(),
+        issue: document.getElementById('inputIssue').value.trim(),
+        processing: document.getElementById('inputProcessing').value.trim() || '待補充',
+        status: document.getElementById('inputStatus').value,
+        repairMinutes: normalizeNumber(document.getElementById('inputRepairMinutes').value)
+      };
+
+      const imageFile = document.getElementById('inputImage').files[0];
+      if (imageFile) {
+        if (imageFile.size > 2.5 * 1024 * 1024) {
+          showToast('圖片超過 2.5MB，建議壓縮後再上傳。');
+        }
+        const reader = new FileReader();
+        reader.onload = () => commitFault({ ...base, image: reader.result });
+        reader.readAsDataURL(imageFile);
+      } else {
+        const currentImage = editingIndex !== null && faults[editingIndex] ? faults[editingIndex].image : null;
+        commitFault({ ...base, image: currentImage });
+      }
+    }
+
+    function commitFault(payload) {
+      if (editingIndex === null) {
+        faults.unshift({
+          id: cryptoId(),
+          time: formatNow(),
+          expanded: false,
+          ...payload
+        });
+        showToast('已新增故障紀錄。');
+      } else if (faults[editingIndex]) {
+        faults[editingIndex] = {
+          ...faults[editingIndex],
+          ...payload,
+          expanded: faults[editingIndex].expanded || false
+        };
+        showToast('已更新故障紀錄。');
+      }
+      persist();
+      closeModal();
+      renderAll();
+    }
+
+    function normalizeNumber(value) {
+      if (value === '' || value === null || value === undefined) return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function deleteFault(index) {
+      const fault = faults[index];
+      if (!fault) return;
+      const ok = confirm(`確定刪除「${fault.device}｜${fault.issue}」？`);
+      if (!ok) return;
+      faults.splice(index, 1);
+      persist();
+      renderAll();
+      showToast('已刪除故障紀錄。');
+    }
+
+    function showLightbox(id) {
+      const fault = faults.find(item => item.id === id);
+      if (!fault || !fault.image) return;
+      const lightbox = document.getElementById('lightbox');
+      lightbox.querySelector('img').src = fault.image;
+      lightbox.classList.add('is-open');
+    }
+
+    function closeLightbox() {
+      const lightbox = document.getElementById('lightbox');
+      lightbox.classList.remove('is-open');
+      lightbox.querySelector('img').src = '';
+    }
+
+    function exportCSV() {
+      const headers = ['時間','區域','設備','故障內容','處理方式','狀態','修復時間分鐘'];
+      const rows = getFilteredFaults().map(f => [
+        f.time,
+        f.location,
+        f.device,
+        f.issue,
+        f.processing,
+        f.status,
+        f.repairMinutes ?? ''
+      ]);
+      const csv = [headers, ...rows].map(row => row.map(csvEscape).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `broadcast_fault_report_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('CSV 已匯出。');
+    }
+
+    function csvEscape(value) {
+      const text = String(value ?? '');
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add('show');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/`/g, '&#096;');
+    }
+
+    function activateStatCard(card) {
+      if (!card) return;
+      document.querySelectorAll('.stats .card').forEach(item => item.classList.remove('is-active'));
+      card.classList.add('is-active');
+      card.classList.remove('card-bounce', 'card-pop');
+      void card.offsetWidth;
+      card.classList.add('card-bounce', 'card-pop');
+      setTimeout(() => {
+        card.classList.remove('card-bounce', 'card-pop');
+      }, 620);
+    }
+
+    function handleStatCardKey(event, card) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        activateStatCard(card);
+      }
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeModal();
+        closeLightbox();
+      }
+    });
+
+    if (els.dutySelectTop) els.dutySelectTop.value = dutyPerson;
+    updateTime();
+    setInterval(updateTime, 1000);
+    renderAll();
+  </script>
+</body>
+</html>
